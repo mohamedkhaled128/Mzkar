@@ -518,6 +518,113 @@ Future<void> cancelMorning() async =>
 Future<void> cancelEvening() async =>
     flutterLocalNotificationsPlugin.cancel(1002);
 
+// Test notification - fires immediately
+Future<bool> sendTestNotification() async {
+  final androidImpl =
+      flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+  try {
+    final enabled = await androidImpl?.areNotificationsEnabled() ?? true;
+    if (!enabled) {
+      final granted =
+          await androidImpl?.requestNotificationsPermission() ?? false;
+      if (!granted) return false;
+    }
+  } catch (_) {}
+
+  try {
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'adhkar_test',
+        'اختبار الإشعارات',
+        description: 'قناة لاختبار ظهور الإشعارات فورًا',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+        showBadge: true,
+      ),
+    );
+  } catch (_) {}
+
+  const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+    'adhkar_test',
+    'اختبار الإشعارات',
+    channelDescription: 'إشعار تجريبي للتأكد من عمل الإشعارات',
+    importance: Importance.max,
+    priority: Priority.high,
+    playSound: true,
+    enableVibration: true,
+    enableLights: true,
+    showWhen: true,
+    icon: '@mipmap/ic_launcher',
+  );
+  const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+    presentAlert: true,
+    presentBadge: true,
+    presentSound: true,
+  );
+  const NotificationDetails details =
+      NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+  try {
+    await flutterLocalNotificationsPlugin.show(
+      9999,
+      'اختبار الإشعارات ✓',
+      'إذا ظهر هذا الإشعار، فإن الإشعارات تعمل بشكل صحيح!',
+      details,
+      payload: 'test',
+    );
+    return true;
+  } catch (e) {
+    if (kDebugMode) debugPrint('Error sending test notification: $e');
+    return false;
+  }
+}
+
+// Test scheduled notification - fires after 10 seconds
+Future<bool> sendScheduledTestNotification() async {
+  final granted = await ensureNotificationPermissions();
+  if (!granted) return false;
+
+  final testTime = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 10));
+
+  const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+    'adhkar_test',
+    'اختبار الإشعارات',
+    channelDescription: 'إشعار تجريبي مجدول',
+    importance: Importance.max,
+    priority: Priority.high,
+    enableLights: true,
+    fullScreenIntent: true,
+  );
+  const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+    presentAlert: true,
+    presentBadge: true,
+    presentSound: true,
+  );
+  const NotificationDetails details =
+      NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+  try {
+    await flutterLocalNotificationsPlugin.zonedSchedule(
+      9998,
+      'اختبار الإشعار المجدول',
+      'إذا ظهر هذا الإشعار، فإن الإشعارات المجدولة تعمل!',
+      testTime,
+      details,
+      payload: 'test_scheduled',
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+    return true;
+  } catch (e) {
+    if (kDebugMode) debugPrint('Failed to schedule test notification: $e');
+    return false;
+  }
+}
+
 // Schedule 2-hour repeating notifications (4am to 10pm)
 Future<void> schedule2HourNotifications() async {
   try {
