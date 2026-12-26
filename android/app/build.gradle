@@ -25,9 +25,11 @@ if (flutterVersionName == null) {
 
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file('key.properties')
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-}
+def hasKeystore = keystorePropertiesFile.exists() &&
+    keystorePropertiesFile.withInputStream { stream ->
+        keystoreProperties.load(stream)
+        return keystoreProperties['storeFile'] != null
+    }
 
 // The Google Services plugin is applied conditionally below only if
 // a google-services.json file exists in the app module. This avoids
@@ -64,11 +66,13 @@ android {
     }
 
     signingConfigs {
-        release {
-            keyAlias keystoreProperties['keyAlias']
-            keyPassword keystoreProperties['keyPassword']
-            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
-            storePassword keystoreProperties['storePassword']
+        if (hasKeystore) {
+            release {
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+                storePassword keystoreProperties['storePassword']
+            }
         }
     }
 
@@ -79,7 +83,7 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             
-            signingConfig signingConfigs.release
+            signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
@@ -90,7 +94,7 @@ flutter {
 
 dependencies {
     // Required for core library desugaring (e.g., some AARs require newer Java APIs)
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.3'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
     // Material Components library required by Material themes used in styles.xml
     implementation 'com.google.android.material:material:1.9.0'
     // Updated Play Core libraries compatible with Android 14 (SDK 34)
