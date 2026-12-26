@@ -25,14 +25,10 @@ subprojects {
                         namespace = project.group.toString()
                     }
                 }
-                compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
             }
             project.tasks.configureEach { task ->
                 if (task.name.startsWith("compile") && task.name.endsWith("Kotlin") && task.hasProperty("kotlinOptions")) {
-                    task.kotlinOptions.jvmTarget = "17"
+                    task.kotlinOptions.jvmTarget = project.android.compileOptions.targetCompatibility.toString()
                 }
             }
         }

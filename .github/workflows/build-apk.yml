@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -29,6 +29,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: '3.35.x'
           cache: true
 
       - name: Clean stale native build cache
@@ -38,7 +39,14 @@ jobs:
         run: flutter pub get
 
       - name: Build Release APK
-        run: flutter build apk --release --android-skip-build-dependency-validation
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build apk --release --android-skip-build-dependency-validation 2>&1 | tee build.log || {
+            ERR=$(tail -n 90 build.log | tr '\r\n' '  ' | sed 's/%/%25/g')
+            echo "::error title=APK Build Log::$ERR"
+            exit 1
+          }
 
       - name: Prepare APK file
         run: cp build/app/outputs/flutter-apk/app-release.apk Al-Adkar.apk
